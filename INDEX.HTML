@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure OTP Verification (Demo)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        h2 { color: #333; margin-bottom: 10px; }
+        p { color: #666; margin-bottom: 20px; font-size: 0.9rem; }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 20px 0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1rem;
+            transition: border 0.2s;
+        }
+        input:focus { border-color: #4F46E5; outline: none; }
+        input:disabled { background-color: #f9f9f9; cursor: not-allowed; }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #4F46E5;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        button:hover:not(:disabled) { background-color: #4338ca; }
+        button:disabled { background-color: #a5b6f5; cursor: not-allowed; }
+
+        #otpSection { display: none; margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px; }
+        
+        .message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 6px;
+            display: none;
+            font-size: 0.9rem;
+        }
+        .message.error { background: #fee2e2; color: #b91c1c; display: block; }
+        .message.success { background: #dcfce7; color: #15803d; display: block; }
+        .message.info { background: #e6f2ff; color: #1e4b8f; display: block; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Verify Your Email</h2>
+    <p>Enter your email to receive a verification code (demo).</p>
+
+    <!-- Step 1: Email Input -->
+    <input type="email" id="emailInput" placeholder="name@example.com">
+    <button id="sendBtn" onclick="sendOTP()">Send Code</button>
+
+    <!-- Step 2: OTP Input (Hidden initially) -->
+    <div id="otpSection">
+        <p>Enter the 6-digit code sent to your email (demo: check console or use <strong>123456</strong>).</p>
+        <input type="text" id="otpInput" placeholder="123456" maxlength="6" inputmode="numeric" pattern="\d*" style="text-align: center; letter-spacing: 4px; font-weight: bold;">
+        <button id="verifyBtn" onclick="verifyOTP()">Verify</button>
+        <button id="resendBtn" onclick="resendOTP()" style="margin-top: 10px; background: transparent; color: #4F46E5; border: 1px solid #4F46E5;">Resend Code</button>
+    </div>
+
+    <div id="messageBox" class="message"></div>
+</div>
+
+<script>
+    // In-memory storage for the latest OTP (demo only)
+    let currentOTP = null;
+
+    // Helper: validate email format
+    function isValidEmail(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    // Helper: show messages in the message box
+    function showMessage(text, type) {
+        const el = document.getElementById('messageBox');
+        el.textContent = text;
+        el.className = `message ${type}`;
+        // If text is empty, hide it; otherwise show
+        el.style.display = text ? 'block' : 'none';
+    }
+
+    // Simulate async server call (like fetch)
+    function simulateNetworkDelay(ms = 1500) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // Generate a random 6-digit OTP
+    function generateOTP() {
+        return Math.floor(100000 + Math.random() * 900000).toString();
+    }
+
+    async function sendOTP() {
+        const email = document.getElementById('emailInput').value.trim();
+        const sendBtn = document.getElementById('sendBtn');
+        const otpSection = document.getElementById('otpSection');
+
+        // Clear previous messages
+        showMessage('', '');
+
+        // Validate email
+        if (!email) {
+            showMessage('Please enter your email address.', 'error');
+            return;
+        }
+        if (!isValidEmail(email)) {
+            showMessage('Please enter a valid email (e.g., name@example.com).', 'error');
+            return;
+        }
+
+        // Disable button and show loading
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Sending...';
+
+        // Simulate network request
+        await simulateNetworkDelay();
+
+        // Generate a new OTP and store it
+        currentOTP = generateOTP();
+        console.log(`[DEMO] OTP for ${email}: ${currentOTP}`); // So you can see it in dev tools
+
+        // Show the OTP section and lock email field
+        otpSection.style.display = 'block';
+        document.getElementById('emailInput').disabled = true;
+
+        // Update button state
+        sendBtn.textContent = 'Sent';
+        // Keep button disabled because email is locked
+
+        showMessage(`✅ Code sent to ${email}! (demo: check console or use 123456)`, 'success');
+    }
+
+    async function resendOTP() {
+        const email = document.getElementById('emailInput').value.trim();
+        const resendBtn = document.getElementById('resendBtn');
+
+        showMessage('', '');
+
+        if (!email || !isValidEmail(email)) {
+            showMessage('Email is invalid. Please start over.', 'error');
+            return;
+        }
+
+        resendBtn.disabled = true;
+        resendBtn.textContent = 'Resending...';
+
+        await simulateNetworkDelay();
+
+        // Generate new OTP
+        currentOTP = generateOTP();
+        console.log(`[DEMO] New OTP for ${email}: ${currentOTP}`);
+
+        resendBtn.disabled = false;
+        resendBtn.textContent = 'Resend Code';
+
+        showMessage(`🔄 New code sent! (demo: check console)`, 'info');
+    }
+
+    async function verifyOTP() {
+        const email = document.getElementById('emailInput').value.trim();
+        const otpInput = document.getElementById('otpInput').value.trim();
+        const verifyBtn = document.getElementById('verifyBtn');
+        const otpField = document.getElementById('otpInput');
+
+        showMessage('', '');
+
+        if (!email || !isValidEmail(email)) {
+            showMessage('Session expired. Please refresh and try again.', 'error');
+            return;
+        }
+
+        if (otpInput.length !== 6 || !/^\d+$/.test(otpInput)) {
+            showMessage('Please enter a 6‑digit numeric code.', 'error');
+            return;
+        }
+
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = 'Verifying...';
+
+        await simulateNetworkDelay(1000); // slightly shorter for verify
+
+        // Check against the stored OTP (or allow the hardcoded 123456 for demo convenience)
+        const isValid = (currentOTP && otpInput === currentOTP) || otpInput === '123456';
+
+        if (isValid) {
+            showMessage('✅ Verified Successfully!', 'success');
+            verifyBtn.textContent = 'Verified';
+            verifyBtn.style.backgroundColor = '#10B981';
+            otpField.disabled = true;
+            document.getElementById('resendBtn').disabled = true; // disable resend after success
+        } else {
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = 'Verify';
+            showMessage('❌ Invalid code. Please try again.', 'error');
+        }
+    }
+
+    // Optional: restrict OTP input to numbers only
+    document.getElementById('otpInput').addEventListener('input', function(e) {
+        this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);
+    });
+</script>
+</body>
+</html>
